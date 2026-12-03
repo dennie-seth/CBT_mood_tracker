@@ -10,6 +10,7 @@ from app.bot.commands import setup_default_menu
 from app.bot.handlers import register_all
 from app.bot.middlewares.auth import AllowlistMiddleware
 from app.bot.middlewares.chat_log import IncomingChatLogMiddleware, OutgoingChatLogMiddleware
+from app.bot.middlewares.connect_retry import ConnectRetryMiddleware
 from app.bot.middlewares.context import ContextMiddleware
 from app.bot.middlewares.db import DbSessionMiddleware
 from app.bot.middlewares.user_ctx import UserContextMiddleware
@@ -32,7 +33,11 @@ def make_bot(token: str) -> Bot:
     # No default parse_mode: handlers send plain text. Setting HTML/Markdown
     # globally would break messages that contain literal angle brackets
     # (e.g. "<text>" placeholders in HELP_TEXT) or markdown-special chars.
-    return Bot(token=token)
+    bot = Bot(token=token)
+    # Registered first, so it wraps the request middlewares added later:
+    # OutgoingChatLogMiddleware still records each sent message once.
+    bot.session.middleware(ConnectRetryMiddleware())
+    return bot
 
 
 async def main() -> None:

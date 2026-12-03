@@ -8,6 +8,7 @@ handlers actually emit HTML, so the fix is to leave the default unset.
 from __future__ import annotations
 
 from app.bot.handlers.start import HELP_TEXT
+from app.bot.middlewares.connect_retry import ConnectRetryMiddleware
 from app.main import make_bot
 
 
@@ -18,6 +19,12 @@ def test_bot_has_no_default_parse_mode() -> None:
         "responses contain literal angle-bracket placeholders that would be "
         "mis-parsed as HTML/Markdown tags."
     )
+
+
+def test_bot_retries_requests_that_never_reached_telegram() -> None:
+    """A reply whose connection failed is otherwise lost: aiogram never repeats it."""
+    bot = make_bot("123:fake-token")
+    assert any(isinstance(m, ConnectRetryMiddleware) for m in bot.session.middleware)
 
 
 def test_help_text_uses_angle_bracket_placeholders() -> None:
